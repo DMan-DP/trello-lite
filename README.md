@@ -10,8 +10,6 @@ Go 1.22+ · `net/http` · `database/sql` + SQLite · JWT · bcrypt · `go test`
 
 Из корня репозитория.
 
-Папка `data/` должна существовать (файл БД появится при первом старте). Cоздать при необходимости: `mkdir data` (PowerShell / Bash).
-
 **PowerShell**
 
 ```powershell
