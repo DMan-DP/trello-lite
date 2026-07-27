@@ -1,14 +1,16 @@
 # Mini Board (Trello-lite)
 
-Учебный REST API на Go: доски / списки / карточки, JWT, SQLite. Без фронта.
+Learning REST API in Go: boards / lists / cards, JWT, SQLite. No frontend.
 
-## Стек
+## Stack
 
 Go 1.22+ · `net/http` · `database/sql` + SQLite · JWT · bcrypt · `go test`
 
-## Запуск
+## Run
 
-Из корня репозитория.
+From the repository root.
+
+The `data/` directory must exist (the DB file is created on first start). Create it if needed. It is not committed to git.
 
 **PowerShell**
 
@@ -32,14 +34,14 @@ export JWT_SECRET="change-me"
 go run ./cmd/api
 ```
 
-Проверка: `GET http://localhost:8080/health` → `OK`.
+Smoke check: `GET http://localhost:8080/health` → `OK`.
 
-Переменные (опционально, есть дефолты; `JWT_SECRET` лучше задать явно): см. `.example.env`.
+Environment variables (optional; defaults exist — set `JWT_SECRET` explicitly): see `.example.env`.
 
-## Структура
+## Layout
 
 ```text
-cmd/api/          — точка входа
+cmd/api/          — entrypoint
 internal/         — config, handler, service, repository, auth, domain
 migrations/       — SQL
 ```
