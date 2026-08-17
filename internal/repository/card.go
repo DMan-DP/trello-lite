@@ -78,6 +78,42 @@ func (r *CardRepo) GetCards(ctx context.Context, userID int64, listID int64) ([]
 	return cards, nil
 }
 
+func (r *CardRepo) GetCardsByBoardID(ctx context.Context, userID int64, boardID int64) ([]*domain.Card, error) {
+	rows, err := r.db.QueryContext(ctx,
+		`
+		SELECT cards.id, cards.list_id, cards.title, cards.description, cards.position, cards.created_at, cards.updated_at
+		FROM cards
+		JOIN lists ON lists.id = cards.list_id
+		JOIN boards ON boards.id = lists.board_id
+		WHERE boards.owner_id = ?
+		AND lists.board_id = ?
+		ORDER BY lists.position, lists.id, cards.position, cards.id
+		`,
+		userID,
+		boardID,
+	)
+
+	if err != nil {
+		return nil, mapCardError(err)
+	}
+	defer rows.Close()
+
+	cards := make([]*domain.Card, 0)
+	for rows.Next() {
+		card, err := scanCard(rows)
+		if err != nil {
+			return nil, mapCardError(err)
+		}
+		cards = append(cards, card)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, mapCardError(err)
+	}
+
+	return cards, nil
+}
+
 func (r *CardRepo) GetCard(ctx context.Context, userID int64, id int64) (*domain.Card, error) {
 	row := r.db.QueryRowContext(ctx,
 		`

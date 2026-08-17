@@ -34,17 +34,17 @@ func main() {
 	authService := service.NewAuthService(userRepo, jwtService)
 	authHandler := handler.NewAuthHandler(authService)
 
-	boardRepo := repository.NewBoardRepo(db)
-	boardService := service.NewBoardService(boardRepo)
-	boardHandler := handler.NewBoardHandler(boardService)
+	cardRepo := repository.NewCardRepo(db)
+	cardService := service.NewCardService(cardRepo)
+	cardHandler := handler.NewCardHandler(cardService)
 
 	listRepo := repository.NewListRepo(db)
 	listService := service.NewListService(listRepo)
 	listHandler := handler.NewListHandler(listService)
 
-	cardRepo := repository.NewCardRepo(db)
-	cardService := service.NewCardService(cardRepo)
-	cardHandler := handler.NewCardHandler(cardService)
+	boardRepo := repository.NewBoardRepo(db)
+	boardService := service.NewBoardService(boardRepo, listRepo, cardRepo)
+	boardHandler := handler.NewBoardHandler(boardService)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handler.Health)

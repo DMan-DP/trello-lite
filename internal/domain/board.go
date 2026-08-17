@@ -9,3 +9,8 @@ type Board struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
+
+type BoardDetail struct {
+	Board
+	Lists []*ListWithCards `json:"lists"`
+}
