@@ -37,3 +37,7 @@ func (s *ListService) MoveList(ctx context.Context, userID int64, id int64, posi
 func (s *ListService) DeleteList(ctx context.Context, userID int64, id int64) error {
 	return s.listRepo.DeleteList(ctx, userID, id)
 }
+
+type listRepo interface {
+	GetList(ctx context.Context, userID int64, id int64) (*domain.List, error)
+}

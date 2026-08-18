@@ -2,8 +2,6 @@ package handler
 
 import (
 	"encoding/json"
-	"errors"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -32,11 +30,11 @@ func (h *CardHandler) CreateCard(w http.ResponseWriter, r *http.Request) {
 
 	var req createCardRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 	if strings.TrimSpace(req.Title) == "" {
-		http.Error(w, "Title is required", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Title is required")
 		return
 	}
 	card, err := h.cardService.CreateCard(r.Context(), userID, &domain.Card{
@@ -45,12 +43,7 @@ func (h *CardHandler) CreateCard(w http.ResponseWriter, r *http.Request) {
 		Description: strings.TrimSpace(req.Description),
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "List not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error creating card: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 
@@ -78,8 +71,7 @@ func (h *CardHandler) GetCards(w http.ResponseWriter, r *http.Request) {
 	}
 	cards, err := h.cardService.GetCards(r.Context(), userID, listID)
 	if err != nil {
-		log.Printf("Error getting cards: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -99,12 +91,7 @@ func (h *CardHandler) GetCard(w http.ResponseWriter, r *http.Request) {
 	}
 	card, err := h.cardService.GetCard(r.Context(), userID, cardID)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "Card not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error getting card: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -124,11 +111,11 @@ func (h *CardHandler) UpdateCard(w http.ResponseWriter, r *http.Request) {
 	}
 	var req updateCardRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 	if strings.TrimSpace(req.Title) == "" {
-		http.Error(w, "Title is required", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Title is required")
 		return
 	}
 	card, err := h.cardService.UpdateCard(r.Context(), userID, &domain.Card{
@@ -137,12 +124,7 @@ func (h *CardHandler) UpdateCard(w http.ResponseWriter, r *http.Request) {
 		Description: strings.TrimSpace(req.Description),
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "Card not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error updating card: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -162,21 +144,12 @@ func (h *CardHandler) MoveCard(w http.ResponseWriter, r *http.Request) {
 	}
 	var req moveCardRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 	card, err := h.cardService.MoveCard(r.Context(), userID, cardID, req.ListID, req.Position)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "Card not found", http.StatusNotFound)
-			return
-		}
-		if errors.Is(err, domain.ErrListNotFound) {
-			http.Error(w, "List not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error moving card: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -196,12 +169,7 @@ func (h *CardHandler) DeleteCard(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.cardService.DeleteCard(r.Context(), userID, cardID)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "Card not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error deleting card: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -210,12 +178,12 @@ func (h *CardHandler) DeleteCard(w http.ResponseWriter, r *http.Request) {
 func parseCardID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	idStr := r.PathValue("id")
 	if idStr == "" {
-		http.Error(w, "Card ID is required", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Card ID is required")
 		return 0, false
 	}
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		http.Error(w, "Invalid card ID", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid card ID")
 		return 0, false
 	}
 	return id, true

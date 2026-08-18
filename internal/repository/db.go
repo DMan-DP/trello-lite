@@ -6,10 +6,6 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-func PingDB(db *sql.DB) error {
-	return db.Ping()
-}
-
 func OpenDB(path string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
@@ -21,7 +17,8 @@ func OpenDB(path string) (*sql.DB, error) {
 		return nil, err
 	}
 
-	if err := PingDB(db); err != nil {
+	if err := pingDB(db); err != nil {
+		CloseDB(db)
 		return nil, err
 	}
 
@@ -30,4 +27,8 @@ func OpenDB(path string) (*sql.DB, error) {
 
 func CloseDB(db *sql.DB) error {
 	return db.Close()
+}
+
+func pingDB(db *sql.DB) error {
+	return db.Ping()
 }

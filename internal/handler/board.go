@@ -2,8 +2,6 @@ package handler
 
 import (
 	"encoding/json"
-	"errors"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -23,7 +21,7 @@ func NewBoardHandler(boardService *service.BoardService) *BoardHandler {
 func (h *BoardHandler) CreateBoard(w http.ResponseWriter, r *http.Request) {
 	var req createBoardRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 
@@ -32,7 +30,7 @@ func (h *BoardHandler) CreateBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(req.Title) == "" {
-		http.Error(w, "Title is required", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Title is required")
 		return
 	}
 	board, err := h.boardService.CreateBoard(r.Context(), &domain.Board{
@@ -40,8 +38,7 @@ func (h *BoardHandler) CreateBoard(w http.ResponseWriter, r *http.Request) {
 		OwnerID: userID,
 	})
 	if err != nil {
-		log.Printf("Error creating board: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -62,8 +59,7 @@ func (h *BoardHandler) GetBoards(w http.ResponseWriter, r *http.Request) {
 	}
 	boards, err := h.boardService.GetBoards(r.Context(), userID)
 	if err != nil {
-		log.Printf("Error getting boards: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -83,12 +79,7 @@ func (h *BoardHandler) GetBoard(w http.ResponseWriter, r *http.Request) {
 	}
 	board, err := h.boardService.GetBoard(r.Context(), userID, id)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "Board not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error getting board: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 
@@ -109,11 +100,11 @@ func (h *BoardHandler) UpdateBoard(w http.ResponseWriter, r *http.Request) {
 	}
 	var req updateBoardRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 	if strings.TrimSpace(req.Title) == "" {
-		http.Error(w, "Title is required", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Title is required")
 		return
 	}
 	board, err := h.boardService.UpdateBoard(r.Context(), userID, &domain.Board{
@@ -121,12 +112,7 @@ func (h *BoardHandler) UpdateBoard(w http.ResponseWriter, r *http.Request) {
 		Title: strings.TrimSpace(req.Title),
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "Board not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error updating board: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -146,12 +132,7 @@ func (h *BoardHandler) DeleteBoard(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.boardService.DeleteBoard(r.Context(), userID, id)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "Board not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error deleting board: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -176,12 +157,12 @@ type createBoardResponse struct {
 func parseBoardID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	idStr := r.PathValue("id")
 	if idStr == "" {
-		http.Error(w, "Board ID is required", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Board ID is required")
 		return 0, false
 	}
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		http.Error(w, "Invalid board ID", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid board ID")
 		return 0, false
 	}
 	return id, true

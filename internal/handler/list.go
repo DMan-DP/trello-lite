@@ -2,8 +2,6 @@ package handler
 
 import (
 	"encoding/json"
-	"errors"
-	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -32,11 +30,11 @@ func (h *ListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 
 	var req createListRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 	if strings.TrimSpace(req.Title) == "" {
-		http.Error(w, "Title is required", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Title is required")
 		return
 	}
 	list, err := h.listService.CreateList(r.Context(), userID, &domain.List{
@@ -44,12 +42,7 @@ func (h *ListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 		Title:   strings.TrimSpace(req.Title),
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "Board not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error creating list: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 
@@ -77,8 +70,7 @@ func (h *ListHandler) GetLists(w http.ResponseWriter, r *http.Request) {
 	}
 	lists, err := h.listService.GetLists(r.Context(), userID, boardID)
 	if err != nil {
-		log.Printf("Error getting lists: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -98,12 +90,7 @@ func (h *ListHandler) GetList(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.listService.GetList(r.Context(), userID, listID)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "List not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error getting list: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -123,11 +110,11 @@ func (h *ListHandler) UpdateList(w http.ResponseWriter, r *http.Request) {
 	}
 	var req updateListRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 	if strings.TrimSpace(req.Title) == "" {
-		http.Error(w, "Title is required", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Title is required")
 		return
 	}
 	list, err := h.listService.UpdateList(r.Context(), userID, &domain.List{
@@ -135,12 +122,7 @@ func (h *ListHandler) UpdateList(w http.ResponseWriter, r *http.Request) {
 		Title: strings.TrimSpace(req.Title),
 	})
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "List not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error updating list: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -160,17 +142,12 @@ func (h *ListHandler) MoveList(w http.ResponseWriter, r *http.Request) {
 	}
 	var req moveListRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 	list, err := h.listService.MoveList(r.Context(), userID, listID, req.Position)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "List not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error moving list: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -190,12 +167,7 @@ func (h *ListHandler) DeleteList(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.listService.DeleteList(r.Context(), userID, listID)
 	if err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			http.Error(w, "List not found", http.StatusNotFound)
-			return
-		}
-		log.Printf("Error deleting list: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		writeServiceError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -225,12 +197,12 @@ type createListResponse struct {
 func parseListID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	idStr := r.PathValue("id")
 	if idStr == "" {
-		http.Error(w, "List ID is required", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "List ID is required")
 		return 0, false
 	}
 	id, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		http.Error(w, "Invalid list ID", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "Invalid list ID")
 		return 0, false
 	}
 	return id, true

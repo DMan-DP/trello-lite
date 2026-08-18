@@ -1,8 +1,13 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 	"trello-lite/internal/auth"
 	"trello-lite/internal/config"
@@ -34,17 +39,17 @@ func main() {
 	authService := service.NewAuthService(userRepo, jwtService)
 	authHandler := handler.NewAuthHandler(authService)
 
-	cardRepo := repository.NewCardRepo(db)
-	cardService := service.NewCardService(cardRepo)
-	cardHandler := handler.NewCardHandler(cardService)
-
-	listRepo := repository.NewListRepo(db)
-	listService := service.NewListService(listRepo)
-	listHandler := handler.NewListHandler(listService)
-
 	boardRepo := repository.NewBoardRepo(db)
+	listRepo := repository.NewListRepo(db)
+	cardRepo := repository.NewCardRepo(db)
+
 	boardService := service.NewBoardService(boardRepo, listRepo, cardRepo)
+	listService := service.NewListService(listRepo)
+	cardService := service.NewCardService(cardRepo, listRepo)
+
 	boardHandler := handler.NewBoardHandler(boardService)
+	listHandler := handler.NewListHandler(listService)
+	cardHandler := handler.NewCardHandler(cardService)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handler.Health)
@@ -75,7 +80,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           mux,
+		Handler:           handler.WithTimeout(mux, 5*time.Second),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
@@ -83,8 +88,20 @@ func main() {
 	}
 
 	log.Printf("Server started on %s\n", cfg.HTTPAddr)
-	if err = server.ListenAndServe(); err != nil {
-		_ = repository.CloseDB(db)
-		log.Fatalf("Error starting server: %v", err)
+	go func() {
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Printf("listen: %v", err)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	<-stop
+	log.Println("Shutting down server")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := server.Shutdown(ctx); err != nil {
+		log.Printf("shutdown: %v", err)
 	}
 }

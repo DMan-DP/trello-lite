@@ -1,18 +1,14 @@
-# Mini Board (Trello-lite)
+# Trello Lite
 
-Learning REST API in Go: boards / lists / cards, JWT, SQLite. No frontend.
+A small REST API in Go. Cut-down Trello: boards, lists, cards. JWT, SQLite, no frontend.
 
-## Stack
-
-Go 1.22+ · `net/http` · `database/sql` + SQLite · JWT · bcrypt · `go test`
+I built this to get used to a normal backend: handler/service/repository layers, login, CRUD, and a transaction for moving cards.
 
 ## Run
 
-From the repository root.
+From the repo root. Create the `data/` folder yourself. That's where the database file goes.
 
-The `data/` directory must exist (the DB file is created on first start). Create it if needed. It is not committed to git.
-
-**PowerShell**
+PowerShell:
 
 ```powershell
 mkdir data -Force
@@ -23,7 +19,7 @@ $env:JWT_SECRET="change-me"
 go run ./cmd/api
 ```
 
-**Bash**
+Bash:
 
 ```bash
 mkdir -p data
@@ -34,14 +30,14 @@ export JWT_SECRET="change-me"
 go run ./cmd/api
 ```
 
-Smoke check: `GET http://localhost:8080/health` → `OK`.
+If it started: `GET http://localhost:8080/health`
 
-Environment variables (optional; defaults exist — set `JWT_SECRET` explicitly): see `.example.env`.
+Tests:
 
-## Layout
-
-```text
-cmd/api/          — entrypoint
-internal/         — config, handler, service, repository, auth, domain
-migrations/       — SQL
+```bash
+go test ./...
 ```
+
+Postman: `postman/collection.json`. Login writes the token to `{{token}}`. Create board/list/card stores ids in variables. `Me without token` has no Authorization header, expect 401.
+
+Env vars are in `.example.env`. Set `JWT_SECRET` yourself, the default is weak.
